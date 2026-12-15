@@ -162,6 +162,16 @@ public class UserController {
             user.setTheme("Dark".equalsIgnoreCase(theme) ? "Dark" : "Light");
         }
 
+        if (request.containsKey("preferredLanguage")) {
+            Object rawLang = request.get("preferredLanguage");
+            String lang = rawLang != null ? rawLang.toString().trim().toLowerCase() : "en";
+            if (!lang.matches("[a-z]{2,5}(-[a-z]{2})?")) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("message", "Invalid language code"));
+            }
+            user.setPreferredLanguage(lang);
+        }
+
         User updatedUser = userRepository.save(user);
 
         return ResponseEntity.ok(
@@ -264,6 +274,7 @@ public class UserController {
         details.put("bio", user.getBio() != null ? user.getBio() : "");
         details.put("notificationsEnabled", user.getNotificationsEnabled() != null ? user.getNotificationsEnabled() : true);
         details.put("theme", user.getTheme() != null ? user.getTheme() : "Light");
+        details.put("preferredLanguage", user.getPreferredLanguage() != null ? user.getPreferredLanguage() : "en");
         details.put("subscriptionPlan", user.getSubscriptionPlan() != null ? user.getSubscriptionPlan() : "FREE");
         details.put("subscriptionStatus", user.getSubscriptionStatus() != null ? user.getSubscriptionStatus() : "ACTIVE");
         return details;

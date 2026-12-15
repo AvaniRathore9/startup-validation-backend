@@ -98,6 +98,7 @@ public class AuthController {
                         "role", user.getRole() != null ? user.getRole() : "USER",
                         "profilePhoto", user.getProfilePhoto() != null ? user.getProfilePhoto() : "",
                         "theme", user.getTheme() != null ? user.getTheme() : "Light",
+                        "preferredLanguage", user.getPreferredLanguage() != null ? user.getPreferredLanguage() : "en",
                         "subscriptionPlan", user.getSubscriptionPlan() != null ? user.getSubscriptionPlan() : "FREE",
                         "subscriptionStatus", user.getSubscriptionStatus() != null ? user.getSubscriptionStatus() : "ACTIVE"
                 )
@@ -178,6 +179,8 @@ public class AuthController {
                                     ? user.getFullName() : "",
                             "email", user.getEmail(),
                             "role", user.getRole(),
+                            "theme", user.getTheme() != null ? user.getTheme() : "Light",
+                            "preferredLanguage", user.getPreferredLanguage() != null ? user.getPreferredLanguage() : "en",
                             "subscriptionPlan", user.getSubscriptionPlan() != null ? user.getSubscriptionPlan() : "FREE",
                             "subscriptionStatus", user.getSubscriptionStatus() != null ? user.getSubscriptionStatus() : "ACTIVE"
                     )

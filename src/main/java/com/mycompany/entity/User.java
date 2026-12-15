@@ -42,6 +42,9 @@ public class User {
 
     private String theme = "Light";
 
+    @Column(length = 16)
+    private String preferredLanguage = "en";
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public User() {
@@ -149,6 +152,14 @@ public class User {
 
     public void setTheme(String theme) {
         this.theme = theme;
+    }
+
+    public String getPreferredLanguage() {
+        return preferredLanguage;
+    }
+
+    public void setPreferredLanguage(String preferredLanguage) {
+        this.preferredLanguage = preferredLanguage;
     }
 
     public LocalDateTime getCreatedAt() {

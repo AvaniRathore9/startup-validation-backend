@@ -125,7 +125,9 @@ public class AdminController {
         User admin = requireAdmin(authentication);
         if (admin == null) return forbiddenResponse(authentication);
 
-        List<User> users = userRepository.findAll();
+        List<User> users = userRepository.findAll().stream()
+                .filter(this::isStandardUser)
+                .toList();
         List<StartupIdea> ideas = ideaRepository.findAll();
         List<ValidationReport> reports = reportRepository.findAll();
         List<FeedbackTicket> tickets = feedbackRepository.findAllByOrderByUpdatedAtDesc();
@@ -197,6 +199,7 @@ public class AdminController {
         String st = status != null ? status.trim().toLowerCase(Locale.ROOT) : "";
 
         List<Map<String, Object>> result = userRepository.findAll().stream()
+                .filter(this::isStandardUser)
                 .filter(u -> q.isEmpty()
                         || (u.getFullName() != null && u.getFullName().toLowerCase(Locale.ROOT).contains(q))
                         || u.getEmail().toLowerCase(Locale.ROOT).contains(q))
@@ -686,6 +689,7 @@ public class AdminController {
 
         List<SubscriptionPlan> plans = planRepository.findAll();
         Map<String, Long> userCounts = userRepository.findAll().stream()
+                .filter(this::isStandardUser)
                 .collect(Collectors.groupingBy(
                         u -> u.getSubscriptionPlan() != null ? u.getSubscriptionPlan() : "FREE",
                         Collectors.counting()));
@@ -758,7 +762,7 @@ public class AdminController {
         if (admin == null) return forbiddenResponse(authentication);
 
         StringBuilder csv = new StringBuilder("Type,ID,TitleOrEmail,Status,Date\n");
-        for (User u : userRepository.findAll()) {
+        for (User u : userRepository.findAll().stream().filter(this::isStandardUser).toList()) {
             csv.append("USER,").append(u.getId()).append(",").append(escapeCsv(u.getEmail())).append(",")
                     .append(!Boolean.FALSE.equals(u.getActive()) ? "ACTIVE" : "INACTIVE").append(",")
                     .append(u.getCreatedAt()).append("\n");
@@ -831,6 +835,10 @@ public class AdminController {
         logEntry.setDetails(details);
         logEntry.setCreatedAt(LocalDateTime.now());
         auditLogRepository.save(logEntry);
+    }
+
+    private boolean isStandardUser(User user) {
+        return user != null && !"ADMIN".equalsIgnoreCase(user.getRole());
     }
 
     private User requireAdmin(Authentication authentication) {
