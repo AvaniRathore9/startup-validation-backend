@@ -1,0 +1,463 @@
+[INFO] Scanning for projects...
+[INFO] Loaded 24879 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] ----------------< com.example:Startup_Idea_validation >-----------------
+[INFO] Building Startup_Idea_validation 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ Startup_Idea_validation ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.16.0:compile (default-compile) @ Startup_Idea_validation ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ Startup_Idea_validation ---
+[INFO] skip non existing resourceDirectory C:\Users\Avani\Documents\workspace-spring-tools-for-eclipse-5.0.1.RELEASE\Startup_Idea_validation\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ Startup_Idea_validation ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.6.1:test (default-test) @ Startup_Idea_validation ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.mycompany.marketresearch.MarketResearchPhase1Tests
+12:28:40.492 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.mycompany.marketresearch.MarketResearchPhase1Tests]: MarketResearchPhase1Tests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+12:28:41.144 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.mycompany.StartupIdeaValidationApplication for test class com.mycompany.marketresearch.MarketResearchPhase1Tests
+12:28:41.880 [main] INFO org.springframework.boot.devtools.restart.RestartApplicationListener -- Restart disabled due to context in which it is running
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-14T12:28:43.161+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] c.m.m.MarketResearchPhase1Tests          : Starting MarketResearchPhase1Tests using Java 25.0.1 with PID 23456 (started by Avani in C:\Users\Avani\Documents\workspace-spring-tools-for-eclipse-5.0.1.RELEASE\Startup_Idea_validation)
+2026-12-14T12:28:43.178+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] c.m.m.MarketResearchPhase1Tests          : No active profile set, falling back to 1 default profile: "default"
+2026-12-14T12:28:47.482+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-12-14T12:28:47.493+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-14T12:28:48.313+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 784 ms. Found 17 JPA repository interfaces.
+2026-12-14T12:28:48.580+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-12-14T12:28:48.590+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-12-14T12:28:48.691+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.BusinessCategoryRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.694+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.BusinessQueryCacheRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.696+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.BusinessRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.698+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.BusinessSourceRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.700+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.LocationCacheRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.703+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.MarketResearchItemRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.705+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.marketresearch.repository.MarketResearchQueryRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.707+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.AdminAuditLogRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.710+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.AnalysisJobRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.713+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.FeedbackMessageRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.716+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.FeedbackStatusHistoryRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.718+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.FeedbackTicketRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.721+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.NotificationRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.723+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.StartupIdeaRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.726+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.SubscriptionPlanRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.729+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.UserRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.731+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.mycompany.Repository.ValidationReportRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
+2026-12-14T12:28:48.736+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 101 ms. Found 0 Redis repository interfaces.
+2026-12-14T12:28:52.883+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-14T12:28:53.415+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.15.Final
+2026-12-14T12:28:55.918+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-14T12:28:56.074+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-14T12:28:57.650+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@627d5f99
+2026-12-14T12:28:57.663+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-14T12:28:58.288+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://localhost:3306/firstcheck]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 8.0.43
+	Default catalog/schema: firstcheck/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-14T12:29:03.693+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-14T12:29:04.053+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-14T12:29:04.640+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+Hibernate: 
+    select
+        bc1_0.id,
+        bc1_0.code,
+        bc1_0.name,
+        bc1_0.osm_filter,
+        bc1_0.parent_group 
+    from
+        business_categories bc1_0 
+    where
+        bc1_0.code=?
+2026-12-14T12:29:20.173+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
+2026-12-14T12:29:21.935+05:30  WARN 23456 --- [Startup_Idea_validation] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-14T12:29:25.148+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] c.m.m.MarketResearchPhase1Tests          : Started MarketResearchPhase1Tests in 43.312 seconds (process running for 48.341)
+Hibernate: 
+    select
+        sp1_0.id,
+        sp1_0.active,
+        sp1_0.code,
+        sp1_0.features,
+        sp1_0.idea_limit,
+        sp1_0.monthly_price_inr,
+        sp1_0.name,
+        sp1_0.report_limit 
+    from
+        subscription_plans sp1_0 
+    where
+        sp1_0.code=?
+Hibernate: 
+    select
+        sp1_0.id,
+        sp1_0.active,
+        sp1_0.code,
+        sp1_0.features,
+        sp1_0.idea_limit,
+        sp1_0.monthly_price_inr,
+        sp1_0.name,
+        sp1_0.report_limit 
+    from
+        subscription_plans sp1_0 
+    where
+        sp1_0.code=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.active,
+        u1_0.bio,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.full_name,
+        u1_0.notifications_enabled,
+        u1_0.password,
+        u1_0.phone,
+        u1_0.profile_photo,
+        u1_0.role,
+        u1_0.subscription_plan,
+        u1_0.subscription_status,
+        u1_0.theme 
+    from
+        users u1_0 
+    where
+        u1_0.email=?
+Hibernate: 
+    select
+        u1_0.id,
+        u1_0.active,
+        u1_0.bio,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.full_name,
+        u1_0.notifications_enabled,
+        u1_0.password,
+        u1_0.phone,
+        u1_0.profile_photo,
+        u1_0.role,
+        u1_0.subscription_plan,
+        u1_0.subscription_status,
+        u1_0.theme 
+    from
+        users u1_0
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\Avani\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Hibernate: 
+    select
+        mrq1_0.id,
+        mrq1_0.country,
+        mrq1_0.failed_providers_json,
+        mrq1_0.idea,
+        mrq1_0.keywords,
+        mrq1_0.query_hash,
+        mrq1_0.requested_sources,
+        mrq1_0.retrieved_at,
+        mrq1_0.successful_providers,
+        mrq1_0.total_results 
+    from
+        market_research_queries mrq1_0 
+    where
+        mrq1_0.query_hash=?
+Hibernate: 
+    insert 
+    into
+        market_research_queries
+        (country, failed_providers_json, idea, keywords, query_hash, requested_sources, retrieved_at, successful_providers, total_results) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    select
+        mri1_0.id,
+        mri1_0.category,
+        mri1_0.description,
+        mri1_0.provider,
+        mri1_0.published_at,
+        mri1_0.query_id,
+        mri1_0.result_type,
+        mri1_0.retrieved_at,
+        mri1_0.score,
+        mri1_0.source_metadata_json,
+        mri1_0.title,
+        mri1_0.url,
+        mri1_0.url_hash 
+    from
+        market_research_items mri1_0 
+    where
+        mri1_0.query_id=? 
+        and mri1_0.provider=? 
+        and mri1_0.url_hash=?
+Hibernate: 
+    insert 
+    into
+        market_research_items
+        (category, description, provider, published_at, query_id, result_type, retrieved_at, score, source_metadata_json, title, url, url_hash) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    select
+        mri1_0.id,
+        mri1_0.category,
+        mri1_0.description,
+        mri1_0.provider,
+        mri1_0.published_at,
+        mri1_0.query_id,
+        mri1_0.result_type,
+        mri1_0.retrieved_at,
+        mri1_0.score,
+        mri1_0.source_metadata_json,
+        mri1_0.title,
+        mri1_0.url,
+        mri1_0.url_hash 
+    from
+        market_research_items mri1_0 
+    where
+        mri1_0.query_id=? 
+    order by
+        mri1_0.id
+Hibernate: 
+    select
+        mrq1_0.id,
+        mrq1_0.country,
+        mrq1_0.failed_providers_json,
+        mrq1_0.idea,
+        mrq1_0.keywords,
+        mrq1_0.query_hash,
+        mrq1_0.requested_sources,
+        mrq1_0.retrieved_at,
+        mrq1_0.successful_providers,
+        mrq1_0.total_results 
+    from
+        market_research_queries mrq1_0 
+    where
+        mrq1_0.query_hash=?
+Hibernate: 
+    select
+        mri1_0.id,
+        mri1_0.category,
+        mri1_0.description,
+        mri1_0.provider,
+        mri1_0.published_at,
+        mri1_0.query_id,
+        mri1_0.result_type,
+        mri1_0.retrieved_at,
+        mri1_0.score,
+        mri1_0.source_metadata_json,
+        mri1_0.title,
+        mri1_0.url,
+        mri1_0.url_hash 
+    from
+        market_research_items mri1_0 
+    where
+        mri1_0.query_id=? 
+    order by
+        mri1_0.id
+2026-12-14T12:29:28.029+05:30  WARN 23456 --- [Startup_Idea_validation] [           main] c.m.m.provider.ProviderExecutionSupport  : BRAVE connection/timeout error: Read timed out
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 48.84 s -- in com.mycompany.marketresearch.MarketResearchPhase1Tests
+[INFO] Running com.mycompany.service.report.MarketReportTests
+2026-12-14T12:29:28.607+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.mycompany.service.report.MarketReportTests]: MarketReportTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-14T12:29:28.803+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.mycompany.StartupIdeaValidationApplication for test class com.mycompany.service.report.MarketReportTests
+Hibernate: 
+    insert 
+    into
+        users
+        (active, bio, created_at, email, full_name, notifications_enabled, password, phone, profile_photo, role, subscription_plan, subscription_status, theme) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    insert 
+    into
+        validation_reports
+        (competitor_count, content_json, created_at, idea_id, opportunity_score, report_type, research_result_count, share_token, status, summary, target_city, title, top_competitor1, top_competitor2, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    update
+        validation_reports 
+    set
+        competitor_count=?,
+        content_json=?,
+        created_at=?,
+        idea_id=?,
+        opportunity_score=?,
+        report_type=?,
+        research_result_count=?,
+        share_token=?,
+        status=?,
+        summary=?,
+        target_city=?,
+        title=?,
+        top_competitor1=?,
+        top_competitor2=?,
+        user_id=? 
+    where
+        id=?
+Hibernate: 
+    select
+        vr1_0.id,
+        vr1_0.competitor_count,
+        vr1_0.content_json,
+        vr1_0.created_at,
+        vr1_0.idea_id,
+        vr1_0.opportunity_score,
+        vr1_0.report_type,
+        vr1_0.research_result_count,
+        vr1_0.share_token,
+        vr1_0.status,
+        vr1_0.summary,
+        vr1_0.target_city,
+        vr1_0.title,
+        vr1_0.top_competitor1,
+        vr1_0.top_competitor2,
+        vr1_0.user_id 
+    from
+        validation_reports vr1_0 
+    where
+        vr1_0.id=? 
+        and vr1_0.user_id=?
+Hibernate: 
+    insert 
+    into
+        validation_reports
+        (competitor_count, content_json, created_at, idea_id, opportunity_score, report_type, research_result_count, share_token, status, summary, target_city, title, top_competitor1, top_competitor2, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+Hibernate: 
+    insert 
+    into
+        validation_reports
+        (competitor_count, content_json, created_at, idea_id, opportunity_score, report_type, research_result_count, share_token, status, summary, target_city, title, top_competitor1, top_competitor2, user_id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.670 s -- in com.mycompany.service.report.MarketReportTests
+[INFO] Running com.mycompany.StartupIdeaValidationApplicationTests
+2026-12-14T12:29:32.342+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.mycompany.StartupIdeaValidationApplicationTests]: StartupIdeaValidationApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-14T12:29:32.574+05:30  INFO 23456 --- [Startup_Idea_validation] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.mycompany.StartupIdeaValidationApplication for test class com.mycompany.StartupIdeaValidationApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.375 s -- in com.mycompany.StartupIdeaValidationApplicationTests
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:08 min
+[INFO] Finished at: 2026-12-14T12:29:33+05:30
+[INFO] ------------------------------------------------------------------------
