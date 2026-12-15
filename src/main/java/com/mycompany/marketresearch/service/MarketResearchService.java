@@ -205,7 +205,11 @@ public class MarketResearchService {
     }
 
     public List<MarketResearchQuery> getSearchHistory() {
-        return queryRepository.findAll();
+        return queryRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(MarketResearchQuery::getRetrievedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .limit(50)
+                .toList();
     }
 
     private MarketResearchSearchResponse buildCachedResponse(MarketResearchQuery queryEntity,

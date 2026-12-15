@@ -3,12 +3,21 @@ package com.mycompany.marketresearch.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.mycompany.marketresearch.dto.BusinessCategoryDto;
 import com.mycompany.marketresearch.dto.BusinessSummaryDto;
@@ -27,31 +36,51 @@ import com.mycompany.marketresearch.repository.BusinessRepository;
 import com.mycompany.marketresearch.repository.BusinessSourceRepository;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 @Service
 public class BusinessDiscoveryService {
 
+    private static final Logger log = LoggerFactory.getLogger(BusinessDiscoveryService.class);
     private static final String SOURCE_OSM_OVERPASS = "OSM_OVERPASS";
     private static final String OSM_ATTRIBUTION = "© OpenStreetMap contributors (https://www.openstreetmap.org/copyright)";
 
     private static final List<BusinessCategory> DEFAULT_CATEGORIES = List.of(
-        new BusinessCategory("RESTAURANT_CAFE", "Restaurants & Cafes", "FOOD",
-                "\"amenity\"~\"^(restaurant|cafe|fast_food|bakery|ice_cream)$\""),
-        new BusinessCategory("GROCERY_SUPERMARKET", "Grocery Stores & Supermarkets", "RETAIL",
-                "\"shop\"~\"^(supermarket|convenience|greengrocer|grocery|general)$\""),
-        new BusinessCategory("CLOTHING_RETAIL", "Clothing & Retail Shops", "RETAIL",
-                "\"shop\"~\"^(clothes|fashion|shoes|department_store|mall|electronics|books|boutique)$\""),
-        new BusinessCategory("HOSPITAL_CLINIC", "Hospitals & Clinics", "HEALTHCARE",
-                "\"amenity\"~\"^(hospital|clinic|doctors|dentist|pharmacy)$\""),
-        new BusinessCategory("SCHOOL_COLLEGE", "Schools & Colleges", "EDUCATION",
-                "\"amenity\"~\"^(school|college|university|kindergarten|training)$\""),
-        new BusinessCategory("BANK_ATM", "Banks & ATMs", "FINANCE",
-                "\"amenity\"~\"^(bank|atm)$\""),
-        new BusinessCategory("SALON_BEAUTY", "Salons & Beauty Services", "LIFESTYLE",
-                "\"shop\"~\"^(hairdresser|beauty|massage)$\""),
-        new BusinessCategory("HOTEL_ACCOMMODATION", "Hotels & Accommodation", "HOSPITALITY",
+        new BusinessCategory("RESTAURANT_CAFE", "Restaurants, Cafes & Food", "FOOD",
+                "\"amenity\"~\"^(restaurant|cafe|fast_food|bakery|ice_cream|food_court)$\""),
+        new BusinessCategory("GROCERY_SUPERMARKET", "Grocery Stores, Kirana & Supermarkets", "RETAIL",
+                "\"shop\"~\"^(supermarket|convenience|greengrocer|grocery|general|department_store)$\""),
+        new BusinessCategory("CLOTHING_RETAIL", "Clothing, Fashion & Retail Shops", "RETAIL",
+                "\"shop\"~\"^(clothes|fashion|shoes|mall|books|boutique|jewelry|gift|bag)$\""),
+        new BusinessCategory("HOSPITAL_CLINIC", "Hospitals, Clinics & Healthcare", "HEALTHCARE",
+                "\"amenity\"~\"^(hospital|clinic|doctors|dentist)$\";\"healthcare\"~\".*\""),
+        new BusinessCategory("PHARMACY_LAB", "Pharmacies & Diagnostic Labs", "HEALTHCARE",
+                "\"amenity\"=\"pharmacy\";\"healthcare\"~\"^(laboratory|pharmacy|sample_collection)$\";\"shop\"=\"chemist\""),
+        new BusinessCategory("SCHOOL_COLLEGE", "Schools, Colleges & Coaching Centers", "EDUCATION",
+                "\"amenity\"~\"^(school|college|university|kindergarten|training|coaching)$\""),
+        new BusinessCategory("BANK_ATM", "Banks, ATMs & FinTech Services", "FINANCE",
+                "\"amenity\"~\"^(bank|atm)$\";\"office\"~\"^(financial|insurance|accountant|tax_advisor)$\""),
+        new BusinessCategory("SALON_BEAUTY", "Salons, Spas & Beauty Services", "LIFESTYLE",
+                "\"shop\"~\"^(hairdresser|beauty|massage|cosmetics)$\""),
+        new BusinessCategory("HOTEL_ACCOMMODATION", "Hotels, Hostels & Stays", "HOSPITALITY",
                 "\"tourism\"~\"^(hotel|guest_house|hostel|motel|resort)$\""),
-        new BusinessCategory("OFFICE_OTHER", "Offices & Other Businesses", "PROFESSIONAL",
+        new BusinessCategory("FITNESS_SPORTS", "Gyms, Fitness & Sports Centers", "FITNESS",
+                "\"leisure\"~\"^(fitness_centre|sports_centre|yoga|swimming_pool)$\";\"shop\"=\"sports\""),
+        new BusinessCategory("ELECTRONICS_IT", "Electronics, Mobile & Repair Shops", "TECH_RETAIL",
+                "\"shop\"~\"^(electronics|mobile_phone|computer|appliance|repair|telecommunication)$\""),
+        new BusinessCategory("AUTOMOTIVE_EV", "Auto Care, EV Charging & Fuel", "MOBILITY",
+                "\"amenity\"~\"^(fuel|charging_station|car_wash)$\";\"shop\"~\"^(car|motorcycle|car_repair|tyres|car_parts)$\""),
+        new BusinessCategory("COWORKING_TECH", "Coworking, IT & Software Startups", "TECHNOLOGY",
+                "\"office\"~\"^(it|coworking|company|startup|consulting)$\";\"amenity\"=\"coworking_space\""),
+        new BusinessCategory("REAL_ESTATE_HOME", "Real Estate, Furniture & Home Services", "HOME",
+                "\"office\"~\"^(estate_agent|architect)$\";\"shop\"~\"^(furniture|hardware|interior_decoration|paint|kitchen)$\""),
+        new BusinessCategory("LOGISTICS_TRAVEL", "Logistics, Couriers & Travel Agencies", "LOGISTICS",
+                "\"office\"~\"^(travel_agent|logistics|courier)$\";\"shop\"=\"travel_agency\";\"amenity\"=\"post_office\""),
+        new BusinessCategory("PET_VET", "Pet Stores & Veterinary Clinics", "PET_CARE",
+                "\"amenity\"=\"veterinary\";\"shop\"=\"pet\""),
+        new BusinessCategory("ENTERTAINMENT_MEDIA", "Cinemas, Gaming & Event Venues", "ENTERTAINMENT",
+                "\"amenity\"~\"^(cinema|theatre|nightclub|events_venue)$\";\"leisure\"~\"^(amusement_arcade|bowling_alley)$\""),
+        new BusinessCategory("OFFICE_OTHER", "Offices & Professional Services", "PROFESSIONAL",
                 "\"office\"~\".*\"")
     );
 
@@ -63,6 +92,18 @@ public class BusinessDiscoveryService {
     private final BusinessQueryCacheRepository queryCacheRepository;
     private final java.util.concurrent.ConcurrentHashMap<String, CachedComparison> comparisonCache =
             new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<String, CachedAreaElements> recentAreaCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final ExecutorService asyncPersistPool = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "fc-biz-persist");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private record CachedAreaElements(List<ParsedBusinessRecord> records, String sourceName, long expiresAtMs) {}
+
+    @Autowired(required = false)
+    private TransactionTemplate transactionTemplate;
 
     private record CachedComparison(Map<String, Object> data, long expiresAtMs) {}
 
@@ -81,13 +122,36 @@ public class BusinessDiscoveryService {
     }
 
     @PostConstruct
+    public void seedCategoriesOnStartup() {
+        try {
+            ensureCategoriesSeeded();
+        } catch (Exception ex) {
+            // Transient cloud DB wakeup/socket resets should not abort application startup;
+            // listCategories() and discoverNearbyBusinesses() also invoke ensureCategoriesSeeded().
+            log.warn("Deferred initial category seeding due to startup database error: {}", ex.getMessage());
+        }
+    }
+
     public void ensureCategoriesSeeded() {
+        List<BusinessCategory> existing = categoryRepository.findAll();
+        Set<String> existingCodes = existing.stream()
+                .map(BusinessCategory::getCode)
+                .collect(Collectors.toSet());
+        List<BusinessCategory> missing = new ArrayList<>();
         for (BusinessCategory def : DEFAULT_CATEGORIES) {
-            if (categoryRepository.findByCode(def.getCode()).isEmpty()) {
-                categoryRepository.save(new BusinessCategory(
+            if (!existingCodes.contains(def.getCode())) {
+                missing.add(new BusinessCategory(
                         def.getCode(), def.getName(), def.getParentGroup(), def.getOsmFilter()));
             }
         }
+        if (!missing.isEmpty()) {
+            categoryRepository.saveAll(missing);
+        }
+    }
+
+    @PreDestroy
+    public void shutdownPersistPool() {
+        asyncPersistPool.shutdownNow();
     }
 
     public List<BusinessCategoryDto> listCategories() {
@@ -100,7 +164,7 @@ public class BusinessDiscoveryService {
     public List<BusinessSummaryDto> listSavedBusinesses(String query, String categoryCode) {
         String q = query != null ? query.trim().toLowerCase(Locale.ROOT) : "";
         String cat = cleanUpper(categoryCode);
-        return businessRepository.findAll().stream()
+        List<Business> recent = businessRepository.findAll().stream()
                 .filter(b -> q.isEmpty()
                         || (b.getName() != null && b.getName().toLowerCase(Locale.ROOT).contains(q))
                         || (b.getCity() != null && b.getCity().toLowerCase(Locale.ROOT).contains(q))
@@ -108,10 +172,13 @@ public class BusinessDiscoveryService {
                 .filter(b -> cat == null || (b.getCategory() != null && cat.equalsIgnoreCase(b.getCategory().getCode())))
                 .sorted(Comparator.comparing(Business::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .limit(100)
-                .map(b -> {
-                    BusinessSource src = sourceRepository.findByBusinessId(b.getId()).stream().findFirst().orElse(null);
-                    return toSummaryDto(b, src, null);
-                })
+                .toList();
+
+        Map<Long, BusinessSource> sourcesByBizId = loadSourcesByBusinessIds(
+                recent.stream().map(Business::getId).toList());
+
+        return recent.stream()
+                .map(b -> toSummaryDto(b, sourcesByBizId.get(b.getId()), null))
                 .toList();
     }
 
@@ -176,22 +243,41 @@ public class BusinessDiscoveryService {
         return result;
     }
 
-    @Transactional
     public NearbyBusinessResponse discoverNearbyBusinesses(LocationRequest locationReq,
                                                          String categoryCode,
                                                          int page,
                                                          int size) {
+        return discoverNearbyBusinesses(locationReq, categoryCode, page, size, false);
+    }
+
+    public NearbyBusinessResponse discoverNearbyBusinesses(LocationRequest locationReq,
+                                                         String categoryCode,
+                                                         int page,
+                                                         int size,
+                                                         boolean forceRefresh) {
         ensureCategoriesSeeded();
         LocationResponse location = geocodingService.resolveLocation(locationReq);
-        if (!location.isActiveMarketCoverage()) {
+        return discoverNearbyBusinesses(location, categoryCode, page, size, forceRefresh);
+    }
+
+    public NearbyBusinessResponse discoverNearbyBusinesses(LocationResponse location,
+                                                         String categoryCode,
+                                                         int page,
+                                                         int size,
+                                                         boolean forceRefresh) {
+        ensureCategoriesSeeded();
+        if (location == null || !location.isActiveMarketCoverage()) {
             throw new InvalidLocationException(
                     "Active FirstCheck business discovery currently covers India only.");
         }
 
         String normalizedCategory = cleanUpper(categoryCode);
+        List<BusinessCategory> allCategories = categoryRepository.findAll();
         BusinessCategory requestedCategory = null;
         if (normalizedCategory != null) {
-            requestedCategory = categoryRepository.findByCode(normalizedCategory)
+            requestedCategory = allCategories.stream()
+                    .filter(c -> normalizedCategory.equalsIgnoreCase(c.getCode()))
+                    .findFirst()
                     .orElseThrow(() -> new InvalidLocationException("Unknown category code: " + categoryCode));
         }
 
@@ -208,25 +294,58 @@ public class BusinessDiscoveryService {
         double lonDelta = radiusKm / (111.0 * cosLat);
 
         BusinessQueryCache existingCache = queryCacheRepository.findByQueryKey(queryKey).orElse(null);
-        boolean servedFromCache = existingCache != null
+        boolean servedFromCache = !forceRefresh
+                && existingCache != null
                 && existingCache.getCachedAt().isAfter(LocalDateTime.now().minusHours(24));
 
-        if (!servedFromCache) {
+        List<BusinessSummaryDto> filtered = null;
+
+        String areaCacheKey = String.format(Locale.ROOT, "area:%.3f,%.3f:%dkm",
+                location.getLatitude(), location.getLongitude(), radiusKm);
+
+        if (!servedFromCache && normalizedCategory == null && !forceRefresh) {
+            CachedAreaElements memHit = recentAreaCache.get(areaCacheKey);
+            if (memHit != null && System.currentTimeMillis() < memHit.expiresAtMs()) {
+                filtered = memHit.records().stream()
+                        .filter(rec -> rec.distanceKm() <= radiusKm)
+                        .sorted(Comparator.comparing(ParsedBusinessRecord::distanceKm))
+                        .map(ParsedBusinessRecord::dto)
+                        .toList();
+                servedFromCache = true;
+            }
+        }
+
+        if (!servedFromCache && filtered == null) {
             List<String> tagFilters = (requestedCategory != null)
                     ? List.of(requestedCategory.getOsmFilter())
-                    : categoryRepository.findAll().stream().map(BusinessCategory::getOsmFilter).toList();
+                    : allCategories.stream().map(BusinessCategory::getOsmFilter).toList();
 
             try {
                 OverpassBusinessClient.FetchResult fetchResult = overpassClient.fetchNearbyBusinesses(
                         location.getLatitude(), location.getLongitude(), radiusKm * 1000, tagFilters);
 
                 BusinessCategory forcedForElements = "OSM_OVERPASS".equals(fetchResult.sourceName()) ? requestedCategory : null;
-                int savedCount = persistElements(fetchResult.elements(), location, forcedForElements, fetchResult.sourceName());
-                BusinessQueryCache cacheEntry = existingCache != null ? existingCache : new BusinessQueryCache();
-                cacheEntry.setQueryKey(queryKey);
-                cacheEntry.setResultCount(savedCount);
-                cacheEntry.setCachedAt(LocalDateTime.now());
-                queryCacheRepository.save(cacheEntry);
+                List<ParsedBusinessRecord> parsed = parseElements(
+                        fetchResult.elements(), location, forcedForElements, fetchResult.sourceName(), allCategories);
+
+                if (normalizedCategory == null || "OSM_API_V06".equals(fetchResult.sourceName())) {
+                    recentAreaCache.put(areaCacheKey, new CachedAreaElements(
+                            parsed, fetchResult.sourceName(), System.currentTimeMillis() + 3 * 60_000L));
+                }
+
+                filtered = parsed.stream()
+                        .filter(rec -> normalizedCategory == null
+                                || (rec.category() != null && normalizedCategory.equalsIgnoreCase(rec.category().getCode())))
+                        .filter(rec -> rec.distanceKm() <= radiusKm)
+                        .sorted(Comparator.comparing(ParsedBusinessRecord::distanceKm))
+                        .map(ParsedBusinessRecord::dto)
+                        .toList();
+
+                final List<ParsedBusinessRecord> toPersist = parsed;
+                final String finalSourceName = fetchResult.sourceName();
+                final int savedCount = parsed.size();
+                asyncPersistPool.submit(() -> persistElementsBatchSafely(
+                        toPersist, finalSourceName, queryKey, savedCount));
             } catch (RuntimeException ex) {
                 List<Business> cachedCandidates = businessRepository.findInBoundingBox(
                         location.getLatitude() - latDelta,
@@ -238,28 +357,19 @@ public class BusinessDiscoveryService {
                     throw ex;
                 }
                 servedFromCache = true;
+                filtered = buildSummariesFromEntities(cachedCandidates, location, radiusKm);
             }
         }
 
-        List<Business> candidates = businessRepository.findInBoundingBox(
-                location.getLatitude() - latDelta,
-                location.getLatitude() + latDelta,
-                location.getLongitude() - lonDelta,
-                location.getLongitude() + lonDelta,
-                normalizedCategory);
-
-        List<BusinessSummaryDto> filtered = new ArrayList<>();
-        for (Business biz : candidates) {
-            double dist = haversineKm(location.getLatitude(), location.getLongitude(),
-                    biz.getLatitude(), biz.getLongitude());
-            if (dist <= radiusKm) {
-                BusinessSource src = sourceRepository.findByBusinessId(biz.getId()).stream()
-                        .findFirst().orElse(null);
-                filtered.add(toSummaryDto(biz, src, Math.round(dist * 100.0) / 100.0));
-            }
+        if (filtered == null) {
+            List<Business> candidates = businessRepository.findInBoundingBox(
+                    location.getLatitude() - latDelta,
+                    location.getLatitude() + latDelta,
+                    location.getLongitude() - lonDelta,
+                    location.getLongitude() + lonDelta,
+                    normalizedCategory);
+            filtered = buildSummariesFromEntities(candidates, location, radiusKm);
         }
-
-        filtered.sort(Comparator.comparing(BusinessSummaryDto::getDistanceKm));
 
         int total = filtered.size();
         int fromIdx = Math.min(safePage * safeSize, total);
@@ -276,25 +386,50 @@ public class BusinessDiscoveryService {
         response.setCached(servedFromCache);
         response.setAttribution(OSM_ATTRIBUTION);
         response.setDataCoverageNote(
-                "Data is sourced from OpenStreetMap via Overpass API (capped at 100 elements per query). "
+                "Data is sourced live from OpenStreetMap (Overpass / OSM API, capped at 100 elements per query). "
                 + "OSM does not provide customer ratings, reviews, revenue, or complete coverage of unlisted informal shops.");
         response.setBusinesses(filtered.subList(fromIdx, toIdx));
         return response;
     }
 
-    public BusinessSummaryDto getBusinessById(Long id) {
-        Business biz = businessRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Business not found with id: " + id));
-        BusinessSource src = sourceRepository.findByBusinessId(biz.getId()).stream().findFirst().orElse(null);
-        return toSummaryDto(biz, src, null);
+    private List<BusinessSummaryDto> buildSummariesFromEntities(List<Business> candidates,
+                                                              LocationResponse location,
+                                                              int radiusKm) {
+        Map<Long, BusinessSource> sourcesByBizId = loadSourcesByBusinessIds(
+                candidates.stream().map(Business::getId).toList());
+        List<BusinessSummaryDto> filtered = new ArrayList<>();
+        for (Business biz : candidates) {
+            double dist = haversineKm(location.getLatitude(), location.getLongitude(),
+                    biz.getLatitude(), biz.getLongitude());
+            if (dist <= radiusKm) {
+                filtered.add(toSummaryDto(biz, sourcesByBizId.get(biz.getId()), Math.round(dist * 100.0) / 100.0));
+            }
+        }
+        filtered.sort(Comparator.comparing(BusinessSummaryDto::getDistanceKm));
+        return filtered;
     }
 
-    private int persistElements(List<Map<String, Object>> elements,
-                                LocationResponse resolvedLoc,
-                                BusinessCategory forcedCategory,
-                                String sourceName) {
-        List<BusinessCategory> allCategories = categoryRepository.findAll();
-        int processed = 0;
+    private Map<Long, BusinessSource> loadSourcesByBusinessIds(List<Long> businessIds) {
+        if (businessIds == null || businessIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, BusinessSource> map = new HashMap<>();
+        for (BusinessSource src : sourceRepository.findByBusinessIdIn(businessIds)) {
+            if (src.getBusiness() != null && src.getBusiness().getId() != null) {
+                map.putIfAbsent(src.getBusiness().getId(), src);
+            }
+        }
+        return map;
+    }
+
+    private List<ParsedBusinessRecord> parseElements(List<Map<String, Object>> elements,
+                                                     LocationResponse resolvedLoc,
+                                                     BusinessCategory forcedCategory,
+                                                     String sourceName,
+                                                     List<BusinessCategory> allCategories) {
+        List<ParsedBusinessRecord> parsed = new ArrayList<>();
+        Map<String, ParsedBusinessRecord> bySourceKey = new LinkedHashMap<>();
+        LocalDateTime now = LocalDateTime.now();
 
         for (Map<String, Object> el : elements) {
             String osmType = str(el.get("type"));
@@ -313,46 +448,156 @@ public class BusinessDiscoveryService {
             if (category == null) continue;
 
             String sourceRecordId = osmType + "/" + osmIdObj;
-            BusinessSource existingSource = sourceRepository
-                    .findBySourceNameAndSourceRecordId(sourceName, sourceRecordId)
-                    .orElse(null);
+            String locality = firstNonBlank(str(tags.get("addr:suburb")), str(tags.get("addr:neighbourhood")), resolvedLoc.getLocality());
+            String city = firstNonBlank(str(tags.get("addr:city")), resolvedLoc.getCity());
+            String district = firstNonBlank(str(tags.get("addr:district")), resolvedLoc.getDistrict());
+            String state = firstNonBlank(str(tags.get("addr:state")), resolvedLoc.getState());
+            String pin = firstNonBlank(str(tags.get("addr:postcode")), resolvedLoc.getPinCode());
+            String address = buildAddress(tags, locality, city, state, pin);
+            String phone = firstNonBlank(str(tags.get("phone")), str(tags.get("contact:phone")));
+            String website = firstNonBlank(str(tags.get("website")), str(tags.get("contact:website")));
+            String email = firstNonBlank(str(tags.get("email")), str(tags.get("contact:email")));
+            String openingHours = str(tags.get("opening_hours"));
+            String businessType = extractBusinessType(tags);
+            String brand = firstNonBlank(str(tags.get("brand")), str(tags.get("operator")));
+            String sizeIndicator = determineSizeIndicator(tags);
 
-            Business biz = (existingSource != null) ? existingSource.getBusiness() : new Business();
+            double rawDist = haversineKm(resolvedLoc.getLatitude(), resolvedLoc.getLongitude(), lat, lon);
+            double distRounded = Math.round(rawDist * 100.0) / 100.0;
 
-            biz.setName(name);
-            biz.setCategory(category);
-            biz.setBusinessType(extractBusinessType(tags));
-            biz.setBrand(firstNonBlank(str(tags.get("brand")), str(tags.get("operator"))));
-            biz.setSizeIndicator(determineSizeIndicator(tags));
-            biz.setLatitude(lat);
-            biz.setLongitude(lon);
-            biz.setLocality(firstNonBlank(str(tags.get("addr:suburb")), str(tags.get("addr:neighbourhood")), resolvedLoc.getLocality()));
-            biz.setCity(firstNonBlank(str(tags.get("addr:city")), resolvedLoc.getCity()));
-            biz.setDistrict(firstNonBlank(str(tags.get("addr:district")), resolvedLoc.getDistrict()));
-            biz.setState(firstNonBlank(str(tags.get("addr:state")), resolvedLoc.getState()));
-            biz.setPinCode(firstNonBlank(str(tags.get("addr:postcode")), resolvedLoc.getPinCode()));
-            biz.setAddress(buildAddress(tags, biz.getLocality(), biz.getCity(), biz.getState(), biz.getPinCode()));
-            biz.setPhone(firstNonBlank(str(tags.get("phone")), str(tags.get("contact:phone"))));
-            biz.setWebsite(firstNonBlank(str(tags.get("website")), str(tags.get("contact:website"))));
-            biz.setEmail(firstNonBlank(str(tags.get("email")), str(tags.get("contact:email"))));
-            biz.setOpeningHours(str(tags.get("opening_hours")));
-            biz.setMissingFieldsNote(buildMissingNote(biz));
-            biz.setUpdatedAt(LocalDateTime.now());
+            BusinessSummaryDto dto = new BusinessSummaryDto();
+            dto.setName(name);
+            dto.setCategoryCode(category.getCode());
+            dto.setCategoryName(category.getName());
+            dto.setBusinessType(businessType);
+            dto.setSizeIndicator(sizeIndicator);
+            dto.setAddress(address);
+            dto.setLocality(locality);
+            dto.setCity(city);
+            dto.setDistrict(district);
+            dto.setState(state);
+            dto.setPinCode(pin);
+            dto.setLatitude(lat);
+            dto.setLongitude(lon);
+            dto.setDistanceKm(distRounded);
+            dto.setPhone(phone);
+            dto.setWebsite(website);
+            dto.setEmail(email);
+            dto.setOpeningHours(openingHours);
+            dto.setBrand(brand);
+            dto.setRating(null);
+            dto.setReviewCount(null);
+            dto.setSourceName(sourceName);
+            dto.setSourceRecordId(sourceRecordId);
+            dto.setSourceUrl("https://www.openstreetmap.org/" + sourceRecordId);
+            dto.setAttribution(OSM_ATTRIBUTION);
+            dto.setRetrievedAt(now);
 
-            Business savedBiz = businessRepository.save(biz);
+            List<String> missing = new ArrayList<>();
+            if (phone == null) missing.add("phone");
+            if (website == null) missing.add("website");
+            if (email == null) missing.add("email");
+            if (openingHours == null) missing.add("openingHours");
+            missing.add("ratings_reviews");
+            missing.add("financials");
+            dto.setMissingFieldsNote("Not provided by OSM: " + String.join(", ", missing));
 
-            BusinessSource src = (existingSource != null) ? existingSource : new BusinessSource();
-            src.setBusiness(savedBiz);
-            src.setSourceName(sourceName);
-            src.setSourceRecordId(sourceRecordId);
-            src.setSourceUrl("https://www.openstreetmap.org/" + sourceRecordId);
-            src.setAttribution(OSM_ATTRIBUTION);
-            src.setRetrievedAt(LocalDateTime.now());
-            sourceRepository.save(src);
-
-            processed++;
+            bySourceKey.putIfAbsent(sourceRecordId, new ParsedBusinessRecord(sourceRecordId, category, dto, rawDist));
         }
-        return processed;
+
+        parsed.addAll(bySourceKey.values());
+        return parsed;
+    }
+
+    private void persistElementsBatchSafely(List<ParsedBusinessRecord> parsed,
+                                            String sourceName,
+                                            String queryKey,
+                                            int resultCount) {
+        try {
+            if (transactionTemplate != null) {
+                transactionTemplate.executeWithoutResult(status ->
+                        persistElementsBatch(parsed, sourceName, queryKey, resultCount));
+            } else {
+                persistElementsBatch(parsed, sourceName, queryKey, resultCount);
+            }
+        } catch (Exception ex) {
+            log.warn("Async batch persistence skipped for {}: {}", queryKey, ex.getMessage());
+        }
+    }
+
+    private void persistElementsBatch(List<ParsedBusinessRecord> parsed,
+                                      String sourceName,
+                                      String queryKey,
+                                      int resultCount) {
+        if (!parsed.isEmpty()) {
+            List<String> recordIds = parsed.stream().map(ParsedBusinessRecord::sourceRecordId).toList();
+            Map<String, BusinessSource> existingSources = new HashMap<>();
+            for (BusinessSource src : sourceRepository.findBySourceNameAndSourceRecordIdIn(sourceName, recordIds)) {
+                existingSources.put(src.getSourceRecordId(), src);
+            }
+
+            List<Business> businessesToSave = new ArrayList<>(parsed.size());
+            List<BusinessSource> sourcesToSave = new ArrayList<>(parsed.size());
+            LocalDateTime now = LocalDateTime.now();
+
+            for (ParsedBusinessRecord rec : parsed) {
+                BusinessSummaryDto dto = rec.dto();
+                BusinessSource existingSource = existingSources.get(rec.sourceRecordId());
+                Business biz = existingSource != null ? existingSource.getBusiness() : new Business();
+                biz.setName(dto.getName());
+                biz.setCategory(rec.category());
+                biz.setBusinessType(dto.getBusinessType());
+                biz.setBrand(dto.getBrand());
+                biz.setSizeIndicator(dto.getSizeIndicator());
+                biz.setLatitude(dto.getLatitude());
+                biz.setLongitude(dto.getLongitude());
+                biz.setLocality(dto.getLocality());
+                biz.setCity(dto.getCity());
+                biz.setDistrict(dto.getDistrict());
+                biz.setState(dto.getState());
+                biz.setPinCode(dto.getPinCode());
+                biz.setAddress(dto.getAddress());
+                biz.setPhone(dto.getPhone());
+                biz.setWebsite(dto.getWebsite());
+                biz.setEmail(dto.getEmail());
+                biz.setOpeningHours(dto.getOpeningHours());
+                biz.setMissingFieldsNote(dto.getMissingFieldsNote());
+                biz.setUpdatedAt(now);
+                businessesToSave.add(biz);
+
+                BusinessSource src = existingSource != null ? existingSource : new BusinessSource();
+                src.setBusiness(biz);
+                src.setSourceName(sourceName);
+                src.setSourceRecordId(rec.sourceRecordId());
+                src.setSourceUrl(dto.getSourceUrl());
+                src.setAttribution(OSM_ATTRIBUTION);
+                src.setRetrievedAt(now);
+                sourcesToSave.add(src);
+            }
+
+            businessRepository.saveAll(businessesToSave);
+            sourceRepository.saveAll(sourcesToSave);
+        }
+
+        BusinessQueryCache cacheEntry = queryCacheRepository.findByQueryKey(queryKey)
+                .orElseGet(BusinessQueryCache::new);
+        cacheEntry.setQueryKey(queryKey);
+        cacheEntry.setResultCount(resultCount);
+        cacheEntry.setCachedAt(LocalDateTime.now());
+        queryCacheRepository.save(cacheEntry);
+    }
+
+    private record ParsedBusinessRecord(
+            String sourceRecordId,
+            BusinessCategory category,
+            BusinessSummaryDto dto,
+            double distanceKm) {}
+
+    public BusinessSummaryDto getBusinessById(Long id) {
+        Business biz = businessRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Business not found with id: " + id));
+        BusinessSource src = sourceRepository.findByBusinessId(biz.getId()).stream().findFirst().orElse(null);
+        return toSummaryDto(biz, src, null);
     }
 
     private BusinessCategory classifyCategory(Map<String, Object> tags, List<BusinessCategory> categories) {
@@ -360,30 +605,61 @@ public class BusinessDiscoveryService {
         String shop = lower(str(tags.get("shop")));
         String tourism = lower(str(tags.get("tourism")));
         String office = lower(str(tags.get("office")));
+        String leisure = lower(str(tags.get("leisure")));
+        String healthcare = lower(str(tags.get("healthcare")));
 
         String code = "OFFICE_OTHER";
-        if (SetContains(amenity, "restaurant", "cafe", "fast_food", "bakery", "ice_cream")) {
+        if (SetContains(amenity, "restaurant", "cafe", "fast_food", "bakery", "ice_cream", "food_court")
+                || SetContains(shop, "bakery", "deli", "confectionery", "tea", "coffee")) {
             code = "RESTAURANT_CAFE";
-        } else if (SetContains(shop, "supermarket", "convenience", "greengrocer", "grocery", "general")) {
+        } else if (SetContains(shop, "supermarket", "convenience", "greengrocer", "grocery", "general", "department_store")) {
             code = "GROCERY_SUPERMARKET";
-        } else if (SetContains(shop, "clothes", "fashion", "shoes", "department_store", "mall", "electronics", "books", "boutique")) {
+        } else if (SetContains(shop, "clothes", "fashion", "shoes", "mall", "books", "boutique", "jewelry", "gift", "bag")) {
             code = "CLOTHING_RETAIL";
-        } else if (SetContains(amenity, "hospital", "clinic", "doctors", "dentist", "pharmacy")) {
+        } else if ("pharmacy".equals(amenity) || "chemist".equals(shop)
+                || SetContains(healthcare, "laboratory", "pharmacy", "sample_collection")) {
+            code = "PHARMACY_LAB";
+        } else if (SetContains(amenity, "hospital", "clinic", "doctors", "dentist") || healthcare != null) {
             code = "HOSPITAL_CLINIC";
-        } else if (SetContains(amenity, "school", "college", "university", "kindergarten", "training")) {
+        } else if (SetContains(amenity, "school", "college", "university", "kindergarten", "training", "coaching")) {
             code = "SCHOOL_COLLEGE";
-        } else if (SetContains(amenity, "bank", "atm")) {
+        } else if (SetContains(amenity, "bank", "atm")
+                || SetContains(office, "financial", "insurance", "accountant", "tax_advisor")) {
             code = "BANK_ATM";
-        } else if (SetContains(shop, "hairdresser", "beauty", "massage")) {
+        } else if (SetContains(shop, "hairdresser", "beauty", "massage", "cosmetics")) {
             code = "SALON_BEAUTY";
         } else if (SetContains(tourism, "hotel", "guest_house", "hostel", "motel", "resort")) {
             code = "HOTEL_ACCOMMODATION";
+        } else if (SetContains(leisure, "fitness_centre", "sports_centre", "yoga", "swimming_pool")
+                || "sports".equals(shop)) {
+            code = "FITNESS_SPORTS";
+        } else if (SetContains(shop, "electronics", "mobile_phone", "computer", "appliance", "repair", "telecommunication")) {
+            code = "ELECTRONICS_IT";
+        } else if (SetContains(amenity, "fuel", "charging_station", "car_wash")
+                || SetContains(shop, "car", "motorcycle", "car_repair", "tyres", "car_parts")) {
+            code = "AUTOMOTIVE_EV";
+        } else if ("coworking_space".equals(amenity)
+                || SetContains(office, "it", "coworking", "company", "startup", "consulting")) {
+            code = "COWORKING_TECH";
+        } else if (SetContains(office, "estate_agent", "architect")
+                || SetContains(shop, "furniture", "hardware", "interior_decoration", "paint", "kitchen")) {
+            code = "REAL_ESTATE_HOME";
+        } else if ("post_office".equals(amenity) || "travel_agency".equals(shop)
+                || SetContains(office, "travel_agent", "logistics", "courier")) {
+            code = "LOGISTICS_TRAVEL";
+        } else if ("veterinary".equals(amenity) || "pet".equals(shop)) {
+            code = "PET_VET";
+        } else if (SetContains(amenity, "cinema", "theatre", "nightclub", "events_venue")
+                || SetContains(leisure, "amusement_arcade", "bowling_alley")) {
+            code = "ENTERTAINMENT_MEDIA";
         } else if (office != null) {
             code = "OFFICE_OTHER";
         }
 
         String finalCode = code;
-        return categories.stream().filter(c -> c.getCode().equals(finalCode)).findFirst().orElse(null);
+        return categories.stream().filter(c -> c.getCode().equals(finalCode)).findFirst()
+                .or(() -> categories.stream().filter(c -> "OFFICE_OTHER".equals(c.getCode())).findFirst())
+                .orElse(null);
     }
 
     private boolean SetContains(String val, String... candidates) {
@@ -407,8 +683,14 @@ public class BusinessDiscoveryService {
     }
 
     private String extractBusinessType(Map<String, Object> tags) {
-        return firstNonBlank(str(tags.get("amenity")), str(tags.get("shop")),
-                str(tags.get("tourism")), str(tags.get("office")));
+        return firstNonBlank(
+                str(tags.get("amenity")),
+                str(tags.get("shop")),
+                str(tags.get("leisure")),
+                str(tags.get("healthcare")),
+                str(tags.get("tourism")),
+                str(tags.get("office")),
+                str(tags.get("craft")));
     }
 
     private String buildAddress(Map<String, Object> tags, String locality, String city, String state, String pin) {

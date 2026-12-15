@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -124,7 +125,7 @@ public class MarketReportService {
                 idea != null ? extractCity(idea.getLocation()) : null,
                 "Jaipur"
         );
-        int radiusKm = (request != null && request.getRadiusKm() != null) ? request.getRadiusKm() : 5;
+        int radiusKm = (request != null && request.getRadiusKm() != null) ? request.getRadiusKm() : 2;
         String reportType = firstNonBlank(
                 request != null ? request.getReportType() : null,
                 "Market & Competitor Intelligence"
@@ -148,7 +149,13 @@ public class MarketReportService {
         if (request != null && request.getLatitude() != null && request.getLongitude() != null) {
             locReq.setLatitude(request.getLatitude());
             locReq.setLongitude(request.getLongitude());
+        } else if (idea != null && idea.getLatitude() != null && idea.getLongitude() != null) {
+            locReq.setLatitude(idea.getLatitude());
+            locReq.setLongitude(idea.getLongitude());
         } else {
+            if (idea != null && idea.getPinCode() != null && !idea.getPinCode().isBlank()) {
+                locReq.setPinCode(idea.getPinCode().trim());
+            }
             locReq.setCity(targetCity);
             locReq.setCountry("India");
         }
@@ -161,7 +168,7 @@ public class MarketReportService {
             log.warn("Geocoding fallback during report generation for '{}': {}", targetCity, ex.getMessage());
         }
 
-        // 2. Collect real web/app/community research from existing providers
+        // 2 & 3. Run web/app research and local business discovery in parallel
         MarketResearchSearchRequest mrReq = new MarketResearchSearchRequest();
         mrReq.setIdea(ideaName);
         mrReq.setKeywords(keywords);
@@ -169,45 +176,65 @@ public class MarketReportService {
         mrReq.setSources(null);
         mrReq.setMaxResultsPerProvider(5);
 
-        List<UnifiedResearchResultDto> researchItems = new ArrayList<>();
-        try {
-            MarketResearchSearchResponse mrResp = marketResearchService.search(mrReq);
-            if (mrResp != null && mrResp.getProviderResults() != null) {
-                mrResp.getProviderResults().values().forEach(items -> {
-                    for (UnifiedResearchResultDto it : items) {
-                        if (it.getTitle() != null) it.setTitle(HtmlUtils.htmlUnescape(it.getTitle()));
-                        if (it.getDescription() != null) it.setDescription(HtmlUtils.htmlUnescape(it.getDescription()));
-                        researchItems.add(it);
-                    }
-                });
-            }
-        } catch (Exception ex) {
-            log.warn("MarketResearchService fallback during report generation: {}", ex.getMessage());
+        LocationRequest discoveryReq = new LocationRequest();
+        if (resolvedLocation != null && resolvedLocation.getLatitude() != null && resolvedLocation.getLongitude() != null) {
+            discoveryReq.setLatitude(resolvedLocation.getLatitude());
+            discoveryReq.setLongitude(resolvedLocation.getLongitude());
+        } else {
+            discoveryReq.setLatitude(locReq.getLatitude());
+            discoveryReq.setLongitude(locReq.getLongitude());
+            discoveryReq.setCity(locReq.getCity());
+            discoveryReq.setCountry(locReq.getCountry());
         }
+        discoveryReq.setRadiusKm(radiusKm);
 
-        // 3. Collect real local Indian businesses via existing BusinessDiscoveryService
-        List<BusinessSummaryDto> localBusinesses = new ArrayList<>();
-        try {
-            String mappedOsmCategory = mapToOsmCategory(ideaName, category);
-            NearbyBusinessResponse nearby = businessDiscoveryService.discoverNearbyBusinesses(locReq, mappedOsmCategory, 0, 25);
-            if (nearby != null && nearby.getBusinesses() != null) {
-                localBusinesses.addAll(nearby.getBusinesses());
+        CompletableFuture<List<UnifiedResearchResultDto>> mrFuture = CompletableFuture.supplyAsync(() -> {
+            List<UnifiedResearchResultDto> itemsOut = new ArrayList<>();
+            try {
+                MarketResearchSearchResponse mrResp = marketResearchService.search(mrReq);
+                if (mrResp != null && mrResp.getProviderResults() != null) {
+                    mrResp.getProviderResults().values().forEach(items -> {
+                        for (UnifiedResearchResultDto it : items) {
+                            if (it.getTitle() != null) it.setTitle(HtmlUtils.htmlUnescape(it.getTitle()));
+                            if (it.getDescription() != null) it.setDescription(HtmlUtils.htmlUnescape(it.getDescription()));
+                            itemsOut.add(it);
+                        }
+                    });
+                }
+            } catch (Exception ex) {
+                log.warn("MarketResearchService fallback during report generation: {}", ex.getMessage());
             }
-            // If narrow category returned 0, widen to all categories in the target city
-            if (localBusinesses.isEmpty() && mappedOsmCategory != null) {
-                NearbyBusinessResponse allNearby = businessDiscoveryService.discoverNearbyBusinesses(locReq, null, 0, 20);
-                if (allNearby != null && allNearby.getBusinesses() != null) {
-                    localBusinesses.addAll(allNearby.getBusinesses());
+            return itemsOut;
+        });
+
+        CompletableFuture<List<BusinessSummaryDto>> bizFuture = CompletableFuture.supplyAsync(() -> {
+            List<BusinessSummaryDto> bizOut = new ArrayList<>();
+            try {
+                String mappedOsmCategory = mapToOsmCategory(ideaName, category);
+                NearbyBusinessResponse nearby = businessDiscoveryService.discoverNearbyBusinesses(discoveryReq, mappedOsmCategory, 0, 25);
+                if (nearby != null && nearby.getBusinesses() != null) {
+                    bizOut.addAll(nearby.getBusinesses());
+                }
+                if (bizOut.isEmpty() && mappedOsmCategory != null) {
+                    NearbyBusinessResponse allNearby = businessDiscoveryService.discoverNearbyBusinesses(discoveryReq, null, 0, 20);
+                    if (allNearby != null && allNearby.getBusinesses() != null) {
+                        bizOut.addAll(allNearby.getBusinesses());
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("BusinessDiscovery fallback during report generation: {}", ex.getMessage());
+                try {
+                    bizOut.addAll(businessDiscoveryService.listSavedBusinesses(targetCity, null));
+                } catch (Exception ignored) {
+                    // Leave empty gracefully
                 }
             }
-        } catch (Exception ex) {
-            log.warn("BusinessDiscovery fallback during report generation: {}", ex.getMessage());
-            try {
-                localBusinesses.addAll(businessDiscoveryService.listSavedBusinesses(targetCity, null));
-            } catch (Exception ignored) {
-                // Leave empty gracefully
-            }
-        }
+            return bizOut;
+        });
+
+        CompletableFuture.allOf(mrFuture, bizFuture).join();
+        List<UnifiedResearchResultDto> researchItems = mrFuture.join();
+        List<BusinessSummaryDto> localBusinesses = bizFuture.join();
 
         // 4. Rank & analyze competitors, location, reviews, opportunities, SWOT
         var ranked = competitorRankingService.rankAndBuild(
@@ -274,15 +301,15 @@ public class MarketReportService {
         ValidationReport entity = new ValidationReport();
         entity.setUser(user);
         entity.setIdeaId(idea != null ? idea.getId() : null);
-        entity.setTitle(reportTitle);
-        entity.setReportType(reportType);
-        entity.setSummary(execSummary.overallSummary());
+        entity.setTitle(truncate(reportTitle, 240));
+        entity.setReportType(truncate(reportType, 75));
+        entity.setSummary(truncate(execSummary.overallSummary(), 1950));
         entity.setResearchResultCount(researchItems.size());
         entity.setCompetitorCount(ranked.discoveredCompetitors().size());
-        entity.setTargetCity(targetCity);
+        entity.setTargetCity(truncate(targetCity, 115));
         entity.setOpportunityScore(finalAssessment.opportunityScore());
-        entity.setTopCompetitor1(!ranked.top2Competitors().isEmpty() ? ranked.top2Competitors().get(0).name() : null);
-        entity.setTopCompetitor2(ranked.top2Competitors().size() >= 2 ? ranked.top2Competitors().get(1).name() : null);
+        entity.setTopCompetitor1(!ranked.top2Competitors().isEmpty() ? truncate(ranked.top2Competitors().get(0).name(), 190) : null);
+        entity.setTopCompetitor2(ranked.top2Competitors().size() >= 2 ? truncate(ranked.top2Competitors().get(1).name(), 190) : null);
         entity.setStatus("Completed");
         entity.setCreatedAt(now);
 
@@ -387,25 +414,55 @@ public class MarketReportService {
 
     private String mapToOsmCategory(String ideaName, String category) {
         String text = ((ideaName != null ? ideaName : "") + " " + (category != null ? category : "")).toLowerCase(Locale.ROOT);
-        if (text.contains("grocery") || text.contains("kirana") || text.contains("supermarket")) {
+        if (text.contains("fitness") || text.contains("gym") || text.contains("yoga") || text.contains("sports")) {
+            return "FITNESS_SPORTS";
+        }
+        if (text.contains("pharmacy") || text.contains("chemist") || text.contains("medicine") || text.contains("diagnostic") || text.contains("lab")) {
+            return "PHARMACY_LAB";
+        }
+        if (text.contains("grocery") || text.contains("kirana") || text.contains("supermarket") || text.contains("mart")) {
             return "GROCERY_SUPERMARKET";
         }
-        if (text.contains("food") || text.contains("restaurant") || text.contains("cafe") || text.contains("delivery")) {
+        if (text.contains("food") || text.contains("restaurant") || text.contains("cafe") || text.contains("bakery") || text.contains("tiffin") || text.contains("delivery")) {
             return "RESTAURANT_CAFE";
         }
-        if (text.contains("fitness") || text.contains("gym") || text.contains("salon") || text.contains("beauty")) {
+        if (text.contains("salon") || text.contains("beauty") || text.contains("spa") || text.contains("parlour")) {
             return "SALON_BEAUTY";
         }
-        if (text.contains("health") || text.contains("clinic") || text.contains("hospital") || text.contains("pharmacy")) {
+        if (text.contains("health") || text.contains("clinic") || text.contains("hospital") || text.contains("doctor")) {
             return "HOSPITAL_CLINIC";
         }
-        if (text.contains("edtech") || text.contains("school") || text.contains("college") || text.contains("tutor")) {
+        if (text.contains("edtech") || text.contains("school") || text.contains("college") || text.contains("tutor") || text.contains("coaching")) {
             return "SCHOOL_COLLEGE";
         }
-        if (text.contains("fintech") || text.contains("finance") || text.contains("bank")) {
+        if (text.contains("fintech") || text.contains("finance") || text.contains("bank") || text.contains("loan") || text.contains("insurance")) {
             return "BANK_ATM";
         }
-        if (text.contains("cloth") || text.contains("retail") || text.contains("ecommerce") || text.contains("e-commerce")) {
+        if (text.contains("electronic") || text.contains("mobile") || text.contains("computer") || text.contains("repair")) {
+            return "ELECTRONICS_IT";
+        }
+        if (text.contains("ev ") || text.contains("auto") || text.contains("car") || text.contains("bike") || text.contains("fuel")) {
+            return "AUTOMOTIVE_EV";
+        }
+        if (text.contains("saas") || text.contains("software") || text.contains("coworking") || text.contains("ai ") || text.contains("tech")) {
+            return "COWORKING_TECH";
+        }
+        if (text.contains("real estate") || text.contains("property") || text.contains("furniture") || text.contains("home")) {
+            return "REAL_ESTATE_HOME";
+        }
+        if (text.contains("logistics") || text.contains("courier") || text.contains("travel") || text.contains("tourism")) {
+            return "LOGISTICS_TRAVEL";
+        }
+        if (text.contains("hotel") || text.contains("hostel") || text.contains("stay") || text.contains("resort")) {
+            return "HOTEL_ACCOMMODATION";
+        }
+        if (text.contains("pet") || text.contains("vet")) {
+            return "PET_VET";
+        }
+        if (text.contains("cinema") || text.contains("gaming") || text.contains("event") || text.contains("entertainment")) {
+            return "ENTERTAINMENT_MEDIA";
+        }
+        if (text.contains("cloth") || text.contains("fashion") || text.contains("retail") || text.contains("ecommerce") || text.contains("e-commerce")) {
             return "CLOTHING_RETAIL";
         }
         return null;
@@ -413,7 +470,19 @@ public class MarketReportService {
 
     private String extractCity(String location) {
         if (location == null || location.isBlank()) return null;
-        return location.split(",")[0].trim();
+        String[] parts = location.split(",");
+        for (int i = parts.length - 1; i >= 0; i--) {
+            String part = parts[i].trim();
+            if (!part.isEmpty() && !part.toUpperCase(Locale.ROOT).startsWith("PIN")) {
+                return part;
+            }
+        }
+        return parts[0].trim();
+    }
+
+    private String truncate(String val, int maxLen) {
+        if (val == null || val.length() <= maxLen) return val;
+        return val.substring(0, maxLen);
     }
 
     private String firstNonBlank(String... values) {

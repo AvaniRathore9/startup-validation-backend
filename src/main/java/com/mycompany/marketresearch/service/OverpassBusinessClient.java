@@ -34,7 +34,8 @@ public class OverpassBusinessClient {
     );
     private static final String OSM_MAP_URL = "https://api.openstreetmap.org/api/0.6/map.json";
     private static final int MAX_ELEMENTS_PER_QUERY = 100;
-    private static final long MIRROR_COOLDOWN_SECONDS = 60;
+    private static final long MIRROR_COOLDOWN_SECONDS = 120;
+    private static final int MAX_MIRROR_ATTEMPTS_PER_CALL = 2;
 
     private final RestClient overpassRestClient;
     private final OverpassRateLimiter rateLimiter;
@@ -49,32 +50,39 @@ public class OverpassBusinessClient {
     public FetchResult fetchNearbyBusinesses(double latitude, double longitude,
                                              int radiusMeters, List<String> tagFilters) {
         StringBuilder union = new StringBuilder();
-        for (String filter : tagFilters) {
-            union.append(String.format(Locale.ROOT,
-                    "  nwr[%s][\"name\"](around:%d,%.6f,%.6f);%n",
-                    filter, radiusMeters, latitude, longitude));
+        for (String rawFilter : tagFilters) {
+            if (rawFilter == null || rawFilter.isBlank()) continue;
+            for (String filter : rawFilter.split(";")) {
+                String trimmed = filter.trim();
+                if (!trimmed.isEmpty()) {
+                    union.append(String.format(Locale.ROOT,
+                            "  nwr[%s][\"name\"](around:%d,%.6f,%.6f);%n",
+                            trimmed, radiusMeters, latitude, longitude));
+                }
+            }
         }
 
-        String ql = "[out:json][timeout:10];\n(\n" + union + ");\nout center " + MAX_ELEMENTS_PER_QUERY + ";";
+        String ql = "[out:json][timeout:5];\n(\n" + union + ");\nout center " + MAX_ELEMENTS_PER_QUERY + ";";
         MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
         formData.add("data", ql);
 
         int startIdx = Math.floorMod(mirrorCursor.getAndIncrement(), OVERPASS_MIRRORS.size());
         Instant now = Instant.now();
-        List<String> orderedMirrors = new ArrayList<>(OVERPASS_MIRRORS.size());
-        List<String> cooledDownMirrors = new ArrayList<>();
+        List<String> healthyMirrors = new ArrayList<>(OVERPASS_MIRRORS.size());
         for (int i = 0; i < OVERPASS_MIRRORS.size(); i++) {
             String mirror = OVERPASS_MIRRORS.get((startIdx + i) % OVERPASS_MIRRORS.size());
             Instant cooldown = mirrorCooldownUntil.get(mirror);
-            if (cooldown != null && cooldown.isAfter(now)) {
-                cooledDownMirrors.add(mirror);
-            } else {
-                orderedMirrors.add(mirror);
+            if (cooldown == null || !cooldown.isAfter(now)) {
+                healthyMirrors.add(mirror);
             }
         }
-        orderedMirrors.addAll(cooledDownMirrors);
 
-        for (String mirrorUrl : orderedMirrors) {
+        int attempts = 0;
+        for (String mirrorUrl : healthyMirrors) {
+            if (attempts >= MAX_MIRROR_ATTEMPTS_PER_CALL) {
+                break;
+            }
+            attempts++;
             rateLimiter.acquire();
             try {
                 Map<String, Object> body = overpassRestClient.post()
@@ -115,8 +123,8 @@ public class OverpassBusinessClient {
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> fetchFromOsmMapApi(double latitude, double longitude, int radiusMeters) {
-        double initialKm = Math.min(Math.max(radiusMeters / 1000.0, 0.35), 0.9);
-        double[] candidateKm = { initialKm, 0.45, 0.22 };
+        double initialKm = Math.min(Math.max(radiusMeters / 1000.0, 0.35), 0.75);
+        double[] candidateKm = { initialKm, 0.40, 0.22 };
 
         Map<String, Object> body = null;
         RestClientException lastException = null;
@@ -200,7 +208,10 @@ public class OverpassBusinessClient {
         return tags.containsKey("shop")
                 || tags.containsKey("office")
                 || tags.containsKey("tourism")
-                || tags.containsKey("amenity");
+                || tags.containsKey("amenity")
+                || tags.containsKey("leisure")
+                || tags.containsKey("healthcare")
+                || tags.containsKey("craft");
     }
 
     private double[] computeWayCenter(List<?> nodeIds, Map<Long, double[]> nodeCoords) {

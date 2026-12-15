@@ -137,7 +137,18 @@ public class UserController {
 
         if (request.containsKey("profilePhoto")) {
             Object rawPhoto = request.get("profilePhoto");
-            user.setProfilePhoto(rawPhoto != null ? rawPhoto.toString() : "");
+            String photo = rawPhoto != null ? rawPhoto.toString().trim() : "";
+            if (!photo.isEmpty()) {
+                if (!photo.startsWith("data:image/")) {
+                    return ResponseEntity.badRequest()
+                            .body(Map.of("message", "Profile photo must be a valid image data URL"));
+                }
+                if (photo.length() > 2_000_000) {
+                    return ResponseEntity.badRequest()
+                            .body(Map.of("message", "Profile photo exceeds 1.5 MB limit"));
+                }
+            }
+            user.setProfilePhoto(photo);
         }
 
         if (request.containsKey("notificationsEnabled")) {
@@ -223,7 +234,7 @@ public class UserController {
         return ResponseEntity.ok(entitlementService.getUsageSummary(user));
     }
 
-    // ACTIVATE PREMIUM ON "PAYMENT DONE" (QR / MANUAL DEMO FLOW)
+    // PREMIUM UPGRADE COMING SOON (NO LIVE PAYMENT GATEWAY YET)
     @PostMapping("/subscription/activate-premium")
     public ResponseEntity<?> activatePremium(
             @RequestBody(required = false) Map<String, String> request,
@@ -234,22 +245,11 @@ public class UserController {
                     .body(Map.of("message", "Please log in first"));
         }
 
-        User user = userRepository.findByEmail(authentication.getName()).orElse(null);
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "User not found"));
-        }
-
-        user.setSubscriptionPlan("PREMIUM");
-        user.setSubscriptionStatus("ACTIVE");
-        userRepository.save(user);
-
-        return ResponseEntity.ok(Map.of(
-                "message", "FirstCheck Premium Plan is now active!",
-                "subscriptionPlan", "PREMIUM",
-                "subscriptionStatus", "ACTIVE",
-                "user", getUserDetails(user)
-        ));
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+                .body(Map.of(
+                        "code", "COMING_SOON",
+                        "message", "Premium plan upgrades are coming soon. Online payment gateway is not active yet."
+                ));
     }
 
     // SAFE USER DETAILS (NO PASSWORD)

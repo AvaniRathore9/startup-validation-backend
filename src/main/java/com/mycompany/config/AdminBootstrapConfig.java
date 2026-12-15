@@ -38,6 +38,14 @@ public class AdminBootstrapConfig implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        try {
+            seedPlansAndAdmin();
+        } catch (Exception ex) {
+            log.warn("Skipped startup plan/admin bootstrap due to transient database error: {}", ex.getMessage());
+        }
+    }
+
+    private void seedPlansAndAdmin() {
         if (planRepository.findByCode("FREE").isEmpty()) {
             SubscriptionPlan free = new SubscriptionPlan();
             free.setCode("FREE");

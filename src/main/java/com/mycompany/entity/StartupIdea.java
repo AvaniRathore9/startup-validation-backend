@@ -45,6 +45,13 @@ public class StartupIdea {
     @Column(length = 200)
     private String location;
 
+    @Column(length = 20)
+    private String pinCode;
+
+    private Double latitude;
+
+    private Double longitude;
+
     @Column(length = 500)
     private String businessModel;
 
@@ -74,6 +81,12 @@ public class StartupIdea {
     public void setAudience(String audience) { this.audience = audience; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
+    public String getPinCode() { return pinCode; }
+    public void setPinCode(String pinCode) { this.pinCode = pinCode; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
     public String getBusinessModel() { return businessModel; }
     public void setBusinessModel(String businessModel) { this.businessModel = businessModel; }
     public String getStatus() { return status; }

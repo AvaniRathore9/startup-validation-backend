@@ -54,15 +54,6 @@ public class StartupIdeaController {
                     .body(Map.of("message", "Please log in first"));
         }
 
-        if (!entitlementService.canCreateIdea(user)) {
-            int limit = entitlementService.getIdeaLimit(user);
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of(
-                            "code", "PREMIUM_REQUIRED",
-                            "message", "Free plan limit reached (" + limit + " ideas). Upgrade to Premium to add more ideas."
-                    ));
-        }
-
         List<StartupIdea> ideas = ideaRepository.findByUserIdOrderByUpdatedAtDesc(user.getId());
         String q = search != null ? search.trim().toLowerCase(Locale.ROOT) : "";
         String st = status != null ? status.trim() : "";
@@ -134,8 +125,21 @@ public class StartupIdeaController {
         idea.setProblem(str(request.get("problem")));
         idea.setAudience(str(request.get("audience")));
         idea.setLocation(str(request.get("location")));
+        idea.setPinCode(str(request.get("pinCode")));
+        if (request.get("latitude") instanceof Number latNum) {
+            idea.setLatitude(latNum.doubleValue());
+        }
+        if (request.get("longitude") instanceof Number lonNum) {
+            idea.setLongitude(lonNum.doubleValue());
+        }
         idea.setBusinessModel(str(request.get("businessModel")));
-        idea.setStatus(determineStatus(str(request.get("status")), null));
+        if (request.get("validationScore") instanceof Number scoreNum) {
+            int score = Math.max(0, Math.min(100, scoreNum.intValue()));
+            idea.setValidationScore(score);
+            idea.setStatus(determineStatus(str(request.get("status")), score));
+        } else {
+            idea.setStatus(determineStatus(str(request.get("status")), null));
+        }
         idea.setCreatedAt(LocalDateTime.now());
         idea.setUpdatedAt(LocalDateTime.now());
 
@@ -183,6 +187,13 @@ public class StartupIdeaController {
         if (request.containsKey("problem")) idea.setProblem(str(request.get("problem")));
         if (request.containsKey("audience")) idea.setAudience(str(request.get("audience")));
         if (request.containsKey("location")) idea.setLocation(str(request.get("location")));
+        if (request.containsKey("pinCode")) idea.setPinCode(str(request.get("pinCode")));
+        if (request.containsKey("latitude") && request.get("latitude") instanceof Number latNum) {
+            idea.setLatitude(latNum.doubleValue());
+        }
+        if (request.containsKey("longitude") && request.get("longitude") instanceof Number lonNum) {
+            idea.setLongitude(lonNum.doubleValue());
+        }
         if (request.containsKey("businessModel")) idea.setBusinessModel(str(request.get("businessModel")));
         if (request.containsKey("status")) {
             String nextStatus = str(request.get("status"));

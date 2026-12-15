@@ -312,8 +312,8 @@ public class AdminController {
         String q = search != null ? search.trim().toLowerCase(Locale.ROOT) : "";
         List<Map<String, Object>> result = ideaRepository.findAll().stream()
                 .filter(i -> q.isEmpty()
-                        || i.getName().toLowerCase(Locale.ROOT).contains(q)
-                        || i.getCategory().toLowerCase(Locale.ROOT).contains(q))
+                        || (i.getName() != null && i.getName().toLowerCase(Locale.ROOT).contains(q))
+                        || (i.getCategory() != null && i.getCategory().toLowerCase(Locale.ROOT).contains(q)))
                 .map(i -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", i.getId());
@@ -336,7 +336,8 @@ public class AdminController {
         if (admin == null) return forbiddenResponse(authentication);
 
         List<Map<String, Object>> list = reportRepository.findAll().stream()
-                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .sorted(java.util.Comparator.comparing(ValidationReport::getCreatedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
                 .map(r -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", r.getId());
@@ -601,11 +602,13 @@ public class AdminController {
 
         List<FeedbackTicket> filtered = feedbackRepository.findAllByOrderByUpdatedAtDesc().stream()
                 .filter(t -> q.isEmpty()
-                        || t.getTicketId().toLowerCase(Locale.ROOT).contains(q)
-                        || t.getUserEmail().toLowerCase(Locale.ROOT).contains(q)
-                        || t.getSubject().toLowerCase(Locale.ROOT).contains(q))
-                .filter(t -> st.isEmpty() || "All".equalsIgnoreCase(st) || t.getStatus().equalsIgnoreCase(st))
-                .filter(t -> cat.isEmpty() || "All".equalsIgnoreCase(cat) || t.getFeedbackType().equalsIgnoreCase(cat))
+                        || (t.getTicketId() != null && t.getTicketId().toLowerCase(Locale.ROOT).contains(q))
+                        || (t.getUserEmail() != null && t.getUserEmail().toLowerCase(Locale.ROOT).contains(q))
+                        || (t.getSubject() != null && t.getSubject().toLowerCase(Locale.ROOT).contains(q)))
+                .filter(t -> st.isEmpty() || "All".equalsIgnoreCase(st)
+                        || (t.getStatus() != null && t.getStatus().equalsIgnoreCase(st)))
+                .filter(t -> cat.isEmpty() || "All".equalsIgnoreCase(cat)
+                        || (t.getFeedbackType() != null && t.getFeedbackType().equalsIgnoreCase(cat)))
                 .toList();
 
         return ResponseEntity.ok(filtered);

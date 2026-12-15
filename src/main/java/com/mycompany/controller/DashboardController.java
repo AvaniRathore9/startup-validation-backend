@@ -90,7 +90,8 @@ public class DashboardController {
         payload.put("totalReports", reports.size());
         payload.put("recentIdeas", ideas.stream().limit(5).toList());
         payload.put("recentResearch", queries.stream()
-                .sorted((a, b) -> b.getRetrievedAt().compareTo(a.getRetrievedAt()))
+                .sorted(java.util.Comparator.comparing(MarketResearchQuery::getRetrievedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
                 .limit(5)
                 .toList());
 

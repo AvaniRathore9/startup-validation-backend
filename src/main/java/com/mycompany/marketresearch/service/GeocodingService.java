@@ -27,7 +27,7 @@ import com.mycompany.marketresearch.repository.LocationCacheRepository;
 @Service
 public class GeocodingService {
 
-    private static final Set<Integer> ALLOWED_RADII_KM = Set.of(1, 3, 5, 10, 25, 50);
+    private static final Set<Integer> ALLOWED_RADII_KM = Set.of(1, 2, 3, 5, 10, 25, 50);
     private static final int DEFAULT_RADIUS_KM = 5;
     private static final String OSM_ATTRIBUTION = "Data © OpenStreetMap contributors (ODbL)";
 
@@ -75,13 +75,17 @@ public class GeocodingService {
                 .build()
                 .toUri();
 
-        Map<String, Object> body;
+        Map<String, Object> body = null;
         try {
             body = restClient.get()
                     .uri(uri)
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
         } catch (RestClientException ex) {
+            LocationCache fallback = buildApproximateIndiaGpsFallback(cacheKey, latitude, longitude);
+            if (fallback != null) {
+                return toResponse(fallback, radiusKm, "AUTOMATIC_GPS", false);
+            }
             throw new ExternalApiException("Unable to reverse-geocode coordinates via Nominatim", ex);
         }
 
@@ -155,14 +159,33 @@ public class GeocodingService {
                 resolvedLocality, city, resolvedDistrict, resolvedState, pinCode, targetCountryName);
 
         Map<String, Object> match = null;
+        ExternalApiException lastNominatimEx = null;
         for (String query : candidateQueries) {
-            match = searchNominatim(query, targetCountryCode);
-            if (match != null) {
-                break;
+            try {
+                match = searchNominatim(query, targetCountryCode);
+                if (match != null) {
+                    break;
+                }
+            } catch (ExternalApiException ex) {
+                lastNominatimEx = ex;
+            }
+        }
+
+        String resolvedSource = pinInfo != null ? "POSTAL_PINCODE_IN + NOMINATIM_OSM" : "NOMINATIM_OSM";
+        if (match == null) {
+            for (String query : candidateQueries) {
+                match = searchPhotonFallback(query, targetCountryCode);
+                if (match != null) {
+                    resolvedSource = pinInfo != null ? "POSTAL_PINCODE_IN + PHOTON_OSM" : "PHOTON_OSM";
+                    break;
+                }
             }
         }
 
         if (match == null) {
+            if (lastNominatimEx != null) {
+                throw lastNominatimEx;
+            }
             throw new InvalidLocationException("Location could not be resolved: " + candidateQueries.get(0));
         }
 
@@ -189,7 +212,7 @@ public class GeocodingService {
         entry.setPinCode(firstNonBlank(pinCode, str(address.get("postcode"))));
         entry.setCountry(resolvedCountry);
         entry.setCountryCode(resolvedCountryCode);
-        entry.setSourceName(pinInfo != null ? "POSTAL_PINCODE_IN + NOMINATIM_OSM" : "NOMINATIM_OSM");
+        entry.setSourceName(resolvedSource);
         entry.setAttribution(OSM_ATTRIBUTION);
         entry.setCachedAt(LocalDateTime.now());
 
@@ -378,7 +401,7 @@ public class GeocodingService {
     private int validateRadius(Integer radiusKm) {
         int value = (radiusKm == null) ? DEFAULT_RADIUS_KM : radiusKm;
         if (!ALLOWED_RADII_KM.contains(value)) {
-            throw new InvalidLocationException("Radius must be one of: 1, 3, 5, 10, 25, or 50 km");
+            throw new InvalidLocationException("Radius must be one of: 1, 2, 3, 5, 10, 25, or 50 km");
         }
         return value;
     }
@@ -448,6 +471,82 @@ public class GeocodingService {
             if (v != null && !v.isBlank()) return v;
         }
         return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> searchPhotonFallback(String query, String countryCode) {
+        try {
+            URI uri = UriComponentsBuilder.fromUriString("https://photon.komoot.io/api/")
+                    .queryParam("q", query)
+                    .queryParam("limit", 1)
+                    .build()
+                    .encode()
+                    .toUri();
+            Map<String, Object> body = restClient.get()
+                    .uri(uri)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            if (body == null || !(body.get("features") instanceof List<?> features) || features.isEmpty()) {
+                return null;
+            }
+            Object firstObj = features.get(0);
+            if (!(firstObj instanceof Map<?, ?> feature)) {
+                return null;
+            }
+            Map<String, Object> props = asMap(feature.get("properties"));
+            Map<String, Object> geom = asMap(feature.get("geometry"));
+            if (!(geom.get("coordinates") instanceof List<?> coords) || coords.size() < 2) {
+                return null;
+            }
+            String featCountryCode = str(props.get("countrycode"));
+            if (countryCode != null && featCountryCode != null && !countryCode.equalsIgnoreCase(featCountryCode)) {
+                return null;
+            }
+            double lon = ((Number) coords.get(0)).doubleValue();
+            double lat = ((Number) coords.get(1)).doubleValue();
+
+            Map<String, Object> address = new java.util.LinkedHashMap<>();
+            if (props.get("locality") != null) address.put("suburb", props.get("locality"));
+            if (props.get("city") != null) address.put("city", props.get("city"));
+            if (props.get("district") != null) address.put("state_district", props.get("district"));
+            if (props.get("state") != null) address.put("state", props.get("state"));
+            if (props.get("postcode") != null) address.put("postcode", props.get("postcode"));
+            if (props.get("country") != null) address.put("country", props.get("country"));
+            if (featCountryCode != null) address.put("country_code", featCountryCode.toLowerCase(Locale.ROOT));
+
+            List<String> dispParts = new ArrayList<>();
+            for (String k : List.of("name", "locality", "city", "district", "state", "postcode", "country")) {
+                String v = str(props.get(k));
+                if (v != null && !dispParts.contains(v)) dispParts.add(v);
+            }
+
+            Map<String, Object> normalized = new java.util.LinkedHashMap<>();
+            normalized.put("lat", String.valueOf(lat));
+            normalized.put("lon", String.valueOf(lon));
+            normalized.put("display_name", dispParts.isEmpty() ? query : String.join(", ", dispParts));
+            normalized.put("address", address);
+            return normalized;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private LocationCache buildApproximateIndiaGpsFallback(String cacheKey, double latitude, double longitude) {
+        if (latitude < 6.5 || latitude > 37.5 || longitude < 68.0 || longitude > 97.5) {
+            return null;
+        }
+        LocationCache entry = new LocationCache();
+        entry.setCacheKey(cacheKey);
+        entry.setLatitude(latitude);
+        entry.setLongitude(longitude);
+        entry.setDisplayName(String.format(Locale.ROOT, "GPS Coordinates (%.4f, %.4f), India", latitude, longitude));
+        entry.setCity("Current GPS Area");
+        entry.setCountry("India");
+        entry.setCountryCode("IN");
+        entry.setSourceName("BROWSER_GPS");
+        entry.setAttribution("Browser Geolocation");
+        entry.setCachedAt(LocalDateTime.now());
+        return entry;
     }
 
     private record PinInfo(String locality, String district, String state) {}

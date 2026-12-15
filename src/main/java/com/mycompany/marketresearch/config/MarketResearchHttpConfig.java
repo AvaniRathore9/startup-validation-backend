@@ -30,7 +30,12 @@ public class MarketResearchHttpConfig {
 
     @Bean
     public RestClient overpassRestClient() {
-        return buildRestClient(Duration.ofSeconds(5), Duration.ofSeconds(12));
+        return buildRestClient(Duration.ofSeconds(3), Duration.ofSeconds(5));
+    }
+
+    @Bean
+    public RestClient fastLiveRestClient() {
+        return buildRestClient(Duration.ofSeconds(3), Duration.ofSeconds(4));
     }
 
     private RestClient buildRestClient(Duration connectTimeout, Duration readTimeout) {

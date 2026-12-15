@@ -96,7 +96,9 @@ public class ItunesAppSearchProvider implements ResearchProvider {
                 dto.setUrl(str(app.get("trackViewUrl")));
                 dto.setPublishedAt(str(app.get("releaseDate")));
                 dto.setRetrievedAt(now);
-                dto.setScore(app.get("averageUserRating") instanceof Number r ? r.doubleValue() : null);
+                double avgRating = app.get("averageUserRating") instanceof Number r ? r.doubleValue() : 0.0;
+                int ratingCount = app.get("userRatingCount") instanceof Number c ? c.intValue() : 0;
+                dto.setScore(avgRating > 0.0 && ratingCount > 0 ? avgRating : null);
                 dto.setCategory(genre != null ? genre : "Mobile App");
 
                 Map<String, Object> meta = new LinkedHashMap<>();

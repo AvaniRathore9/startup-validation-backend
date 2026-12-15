@@ -41,7 +41,8 @@ public class BusinessDiscoveryController {
             @RequestParam(required = false) Integer radiusKm,
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "false") boolean forceRefresh) {
 
         LocationRequest loc = new LocationRequest();
         loc.setLatitude(lat);
@@ -55,7 +56,7 @@ public class BusinessDiscoveryController {
         loc.setPinCode(pinCode);
         loc.setRadiusKm(radiusKm);
 
-        return ResponseEntity.ok(discoveryService.discoverNearbyBusinesses(loc, category, page, size));
+        return ResponseEntity.ok(discoveryService.discoverNearbyBusinesses(loc, category, page, size, forceRefresh));
     }
 
     @GetMapping("/categories")
